@@ -9,7 +9,42 @@ const userCache = new Map();
 let typingTimeout = null;
 let isTyping = false;
 
-const API_BASE = '/api';
+const APP_API_BASE = typeof window !== 'undefined' ? window.APP_API_BASE : '';
+const STORAGE_API_BASE_KEY = 'app_api_base';
+
+function normalizeBase(value) {
+  if (!value) return '';
+  return String(value).replace(/\/+$/, '');
+}
+
+function getStoredApiBase() {
+  try {
+    return normalizeBase(localStorage.getItem(STORAGE_API_BASE_KEY));
+  } catch {
+    return '';
+  }
+}
+
+function resolveAutoApiBase() {
+  if (window.location?.origin?.startsWith('http')) return '/api';
+  const platform = window.Capacitor?.getPlatform?.();
+  const host = platform === 'android' ? 'http://10.0.2.2:3000' : 'http://localhost:3000';
+  return `${host}/api`;
+}
+
+function resolveApiBase() {
+  const override = getStoredApiBase() || normalizeBase(APP_API_BASE);
+  if (override) return override.endsWith('/api') ? override : `${override}/api`;
+  return resolveAutoApiBase();
+}
+
+function resolveApiOrigin(apiBase) {
+  if (apiBase.startsWith('http')) return apiBase.replace(/\/api\/?$/, '');
+  return window.location.origin;
+}
+
+let API_BASE = resolveApiBase();
+let API_ORIGIN = resolveApiOrigin(API_BASE);
 
 function toggleAuth() {
   document.getElementById('signup-form').classList.toggle('hidden');
@@ -88,6 +123,50 @@ function submitBrandPassword() {
   } else {
     document.getElementById('brand-error').classList.remove('hidden');
   }
+}
+
+function openSettings() {
+  const modal = document.getElementById('settings-modal');
+  const input = document.getElementById('api-base-input');
+  const current = document.getElementById('api-base-current');
+  if (!modal || !input || !current) return;
+  const stored = getStoredApiBase();
+  input.value = stored || normalizeBase(APP_API_BASE) || '';
+  const autoBase = resolveAutoApiBase();
+  current.textContent = stored
+    ? `Current: ${API_BASE}`
+    : `Auto: ${autoBase}`;
+  modal.classList.remove('hidden');
+  setTimeout(() => input.focus(), 0);
+}
+
+function closeSettings() {
+  document.getElementById('settings-modal')?.classList.add('hidden');
+}
+
+function saveApiBase() {
+  const input = document.getElementById('api-base-input');
+  if (!input) return;
+  const value = normalizeBase(input.value.trim());
+  try {
+    if (value) {
+      localStorage.setItem(STORAGE_API_BASE_KEY, value);
+    } else {
+      localStorage.removeItem(STORAGE_API_BASE_KEY);
+    }
+  } catch {
+    // Ignore storage errors
+  }
+  location.reload();
+}
+
+function resetApiBase() {
+  try {
+    localStorage.removeItem(STORAGE_API_BASE_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+  location.reload();
 }
 
 function logout() {
@@ -380,7 +459,7 @@ function showIncomingNotification(msg) {
 }
 
 function initSocket() {
-  socket = io();
+  socket = io(API_ORIGIN);
   socket.emit('user_join', currentUser.id);
   
   socket.on('new_message', (msg) => {

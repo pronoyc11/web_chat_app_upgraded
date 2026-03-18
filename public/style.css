@@ -332,6 +332,27 @@ body {
   width: 100%;
 }
 
+.settings-card {
+  background: linear-gradient(160deg, #0d1b2a 0%, #1b263b 45%, #273f5e 100%);
+  color: #e6f1ff;
+}
+
+.settings-note {
+  font-size: 13px;
+  opacity: 0.75;
+  margin-bottom: 14px;
+}
+
+.settings-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.settings-actions .ghost-btn,
+.settings-actions .send-btn {
+  flex: 1;
+}
+
 .error-text {
   color: #ffb3c7;
   font-size: 13px;

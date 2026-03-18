@@ -1,0 +1,5 @@
+{
+  "appId": "com.webchat.app",
+  "appName": "Web Chat App",
+  "webDir": "public"
+}
